@@ -279,13 +279,13 @@ function chart(svg,fn){if(!svg)return;const draw=()=>{const W=svg.clientWidth,Hh
 const ALL=[...CTA.map(c=>({id:c[0],n:c[1],t:'c'})),...INV.map(i=>({id:i[0],n:i[1],t:'i',g:i[2]}))];
 // Saldos calculados con Monefy: saldo del día 1 = saldo del mes anterior + movimientos de esa cuenta en el mes anterior
 const MACC={'BBVA (PPAL)':'bbva','Revolut (Pagos extranjero + Varios)':'revolut','MyInvestor - Cuenta corriente':'myinv','InteractiveBrokers':'ib','TradRep - Cuenta remunerada':'trrem'};INV.forEach(i=>{if(i[3])MACC[i[3]]=i[0]});
-const AUTO=new Set(['bbva','revolut','myinv','ib','trrem']);// cuentas de banco: el cálculo se usa solo si no escribes nada
+const AUTO=new Set(['bbva','revolut','myinv','ib','trrem']);// cuentas de banco: el cálculo se propone, solo se usa si lo pides
 function netM(k){if(k in NM)return NM[k];const T=S.tx[k]&&S.tx[k].rows;if(!T)return NM[k]=null;const n={},add=(acc,v)=>{const id=MACC[String(acc).trim()];if(id)n[id]=(n[id]||0)+v};
  T.forEach(r=>{if(r[1]==='i')add(r[3],r[4]);else if(r[1]==='g')add(r[3],-r[4]);else if(r[1]==='t'){add(r[6],r[4]);add(String(r[3]).split(' → ')[0],-r[4])}});return NM[k]=n}
 function stored(k,id){const s=S.pat[k]&&S.pat[k].v&&S.pat[k].v[id];return s!=null&&s!==''?+s:(H.PH[id]||{})[k]}
 const MIDS=new Set(Object.values(MACC));
 function calc(k,id,d){if(!MIDS.has(id))return null;d=d||0;if(d>36)return null;const p=addM(k,-1),n=netM(p);if(!n)return null;let b=stored(p,id);if(b==null)b=calc(p,id,d+1);if(b==null)return null;return r2(b+(n[id]||0))}
-function patM(k){const o={};let any=false;ALL.forEach(a=>{const v=stored(k,a.id);if(v!=null){o[a.id]=+v;any=true}});if(!any)return null;AUTO.forEach(id=>{if(o[id]==null){const c=calc(k,id);if(c!=null)o[id]=c}});return o}
+function patM(k){const o={};let any=false;ALL.forEach(a=>{const v=stored(k,a.id);if(v!=null){o[a.id]=+v;any=true}});if(!any)return null;return o}
 const patMonths=()=>{const s=new Set(Object.keys(S.pat));Object.values(H.PH).forEach(d=>Object.keys(d).forEach(k=>s.add(k)));return [...s].sort().filter(k=>patM(k))};
 const tot=o=>o?sum(Object.values(o)):0;
 let pk=null,showClosed=false;
@@ -299,12 +299,12 @@ function patV(){
  ${T?'':'<p class="note">Aún no hay saldos. Apúntalos abajo o carga tu historia en <a href="#ajustes">Ajustes</a>.</p>'}<section class="card"><h3>Dónde está</h3><ul class="lines">${[['Liquidez en cuentas',liq],...GR.map((g,j)=>[g[0],grp[j]])].filter(x=>x[1]>0).map(([n,v])=>`<li><span class="n">${n}</span><span class="v">${eur(v)} <span class="tag">${pct(v/T)}</span></span><span class="bar c"><i style="width:${v/T*100}%"></i></span></li>`).join('')}</ul></section>`;
  const nk=TM>last?TM:last,fk=pk||nk,fo=patM(fk)||{},base=patM(ks.filter(x=>x<fk).pop()||last)||{};
  const row=a=>{const sv=S.pat[fk]&&S.pat[fk].v&&S.pat[fk].v[a.id]!=null&&S.pat[fk].v[a.id]!==''?S.pat[fk].v[a.id]:(H.PH[a.id]||{})[fk];const v=sv==null?'':sv,was=base[a.id],c=calc(fk,a.id),au=AUTO.has(a.id)&&c!=null;if(!showClosed&&v===''&&!was&&c==null)return '';
-  const hint=c!=null?(au?`<small class="c">${v===''?'✓ ':''}Calculado con Monefy: ${eur(c)}${v===''?' (se usa este)':''}</small>`:`<small>Propuesta: ${eur(c)} (anterior + aportado)</small>`):'';
+  const dif=v!==''&&c!=null?r2(+v-c):0,hint=c!=null?(au?(v!==''&&!dif?`<small class="c">✓ Cuadra con Monefy</small>`:`<small class="c">Calculado con Monefy: ${eur(c)}${dif?` · diferencia ${dif>0?'+':''}${eur(dif)}`:''} <button type="button" class="link" data-puse="${a.id}">usar</button></small>`):`<small>Propuesta: ${eur(c)} (anterior + aportado)</small>`):'';
   return `<div class="pf"><label for="p-${a.id}">${esc(a.n)}${was!=null?`<small>antes ${eur(was)}</small>`:''}${hint}</label><input class="num" id="p-${a.id}" data-p="${a.id}" inputmode="decimal" value="${v===''?'':String(v).replace('.',',')}" placeholder="${String(c!=null?c:was!=null?was:0).replace('.',',')}"></div>`};
  h+=`<section class="card" id="pform"><h3>Apuntar valores a 1 de ${mName(fk)}</h3><div class="row" style="margin-bottom:6px"><label class="f" for="pk" style="margin:0">Mes</label><select id="pk" style="width:auto">${[...new Set([...ks,nk])].sort().reverse().map(x=>`<option value="${x}" ${x===fk?'selected':''}>${cap(mName(x))}</option>`).join('')}</select></div>
- <p class="meta">Las <b>cuentas de banco</b> se calculan solas con los movimientos de Monefy del mes anterior: solo escribe si tu banco dice otra cosa. Las <b>inversiones</b> escríbelas con el valor real del portal; te propongo el valor anterior más lo aportado.</p>
+ <p class="meta">Para las <b>cuentas de banco</b> te calculo el saldo con los movimientos de Monefy del mes anterior: escribe el que diga tu banco, o pulsa «Usar los calculados» si te fías del cálculo. Si no cuadra, verás la diferencia: es un gasto o ingreso sin apuntar en Monefy. Las <b>inversiones</b> escríbelas con el valor real del portal; te propongo el valor anterior más lo aportado.</p>
  <div class="grid2"><div><h3 style="margin-top:8px">Cuentas</h3>${CTA.map(c=>row(ALL.find(a=>a.id===c[0]))).join('')}</div><div><h3 style="margin-top:8px">Inversiones</h3>${INV.map(i=>row(ALL.find(a=>a.id===i[0]))).join('')}</div></div>
- <div class="row" style="margin-top:8px"><button class="chip" data-pcopy="1">Rellenar vacías con la propuesta</button><button class="link" data-closed="1">${showClosed?'Ocultar cuentas cerradas':'Ver cuentas cerradas'}</button></div>
+ <div class="row" style="margin-top:8px">${CTA.some(c=>AUTO.has(c[0])&&calc(fk,c[0])!=null&&!(S.pat[fk]&&S.pat[fk].v&&S.pat[fk].v[c[0]]!=null&&S.pat[fk].v[c[0]]!==''))?'<button class="chip" data-pcalc="1">Usar los calculados</button>':''}<button class="chip" data-pcopy="1">Rellenar inversiones vacías con la propuesta</button><button class="link" data-closed="1">${showClosed?'Ocultar cuentas cerradas':'Ver cuentas cerradas'}</button></div>
  <p class="meta" style="margin-top:8px">Total apuntado: <b id="ptot">${eur(tot(patM(fk)))}</b></p></section>`;
  app.innerHTML=h;
  if(ks.length>1)chart($('#fp svg'),(s,W,Hh)=>{const pts=ks.map(x=>[x,tot(patM(x))]),mx=Math.max(...pts.map(p=>p[1]))*1.08,b=24,l=0;const X=i=>l+i*(W-l-8)/Math.max(1,pts.length-1),Y=v=>(Hh-b)*(1-v/mx)+4;let o='';
@@ -405,7 +405,8 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)
  else if(k.imp){const now=stampAll();Object.keys(pend.by).forEach(m=>S.tx[m]={u:now,rows:pend.by[m]});const ks=Object.keys(pend.by).sort();cur=ks[ks.length-1];pend=null;save();toast('Importado ✓');location.hash='#mes'}
  else if(k.impx){pend=null;draw()}
  else if(k.hdel){if(!hdel){hdel=true;draw();setTimeout(()=>{hdel=false},4000)}else{hdel=false;delete S.hist;setH();save();draw();toast('Historia quitada')}}
- else if(k.pcopy){const ks=patMonths(),fk=$('#pk').value,base=patM(ks.filter(x=>x<fk).pop())||{};const P=S.pat[fk]||(S.pat[fk]={u:0,v:{}});ALL.forEach(({id})=>{if(P.v[id]==null||P.v[id]===''){const c=calc(fk,id),v=c!=null?c:base[id];if(v!=null)P.v[id]=v}});P.u=stampAll();pk=fk;save();draw();toast('Rellenado: revisa las inversiones')}
+ else if(k.pcopy){const ks=patMonths(),fk=$('#pk').value,base=patM(ks.filter(x=>x<fk).pop())||{};const P=S.pat[fk]||(S.pat[fk]={u:0,v:{}});ALL.forEach(({id})=>{if(!AUTO.has(id)&&(P.v[id]==null||P.v[id]==='')){const c=calc(fk,id),v=c!=null?c:base[id];if(v!=null)P.v[id]=v}});P.u=stampAll();pk=fk;save();draw();toast('Rellenado: revisa las inversiones')}
+ else if(k.pcalc||k.puse){const fk=$('#pk').value,P=S.pat[fk]||(S.pat[fk]={u:0,v:{}});let n=0;(k.puse?[k.puse]:[...AUTO].filter(id=>P.v[id]==null||P.v[id]==='')).forEach(id=>{const c=calc(fk,id);if(c!=null){P.v[id]=c;n++}});P.u=stampAll();pk=fk;save();draw();toast(n?(n>1?'Saldos calculados puestos':'Saldo calculado puesto'):'Ya tenían saldo escrito')}
  else if(k.closed){showClosed=!showClosed;pk=$('#pk').value;draw()}
  else if(k.sync){await Sync.run();toast(Sync.st==='ok'?'Sincronizado':'No se pudo sincronizar: '+Sync.err);draw()}
  else if(k.conn)Sync.connect($('#gsurl').value);
