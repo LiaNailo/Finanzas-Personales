@@ -115,8 +115,40 @@ function getFile_() {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function doGet(e) {
   if (!e || !e.parameter || e.parameter.token !== TOKEN) return json_({ error: 'token' });
-  const txt = getFile_().getBlob().getDataAsString();
+  let txt = getFile_().getBlob().getDataAsString();
+  try { txt = applyInbox_(txt); } catch (err) {}
   return ContentService.createTextOutput(txt || '{}').setMimeType(ContentService.MimeType.JSON);
+}
+// Saldos que Claude deja en tu Drive (archivos «finanzas-saldos-….json», sacados de tus capturas de Monefy):
+// se apuntan en Patrimonio y el archivo va a la papelera.
+function applyInbox_(txt) {
+  const it = DriveApp.searchFiles("title contains 'finanzas-saldos-' and trashed = false");
+  if (!it.hasNext()) return txt;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const file = getFile_();
+    const data = JSON.parse(file.getBlob().getDataAsString() || '{}');
+    data.pat = data.pat || {};
+    let n = 0;
+    while (it.hasNext()) {
+      const f = it.next();
+      try {
+        const s = JSON.parse(f.getBlob().getDataAsString()).saldos;
+        if (s && /^\d{4}-\d{2}$/.test(s.k) && s.v) {
+          const p = { u: Date.now() + n, v: s.v };
+          if (s.d) p.d = s.d;
+          data.pat[s.k] = p;
+          n++;
+        }
+        f.setTrashed(true);
+      } catch (err) {}
+    }
+    if (!n) return txt;
+    txt = JSON.stringify(data);
+    file.setContent(txt);
+    return txt;
+  } finally { lock.releaseLock(); }
 }
 function doPost(e) {
   let body;
