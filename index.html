@@ -482,6 +482,9 @@ app.addEventListener('dragleave',e=>{const d=e.target.closest('.drop');if(d)d.cl
 app.addEventListener('drop',e=>{const d=e.target.closest('.drop');if(d){e.preventDefault();d.classList.remove('on');const f=e.dataTransfer.files[0];if(f)readFile(f)}});
 addEventListener('hashchange',()=>{if(/^#sync=/.test(location.hash)){const l=location.hash;history.replaceState(null,'',location.pathname+location.search+'#ajustes');Sync.connect(l)}scrollTo(0,0);draw()});
 if(/^#sync=/.test(location.hash)){const ok=Sync.fromLink(location.hash);history.replaceState(null,'',location.pathname+location.search+'#mes');toast(ok?'Dispositivo conectado a Google Drive ✓':'Enlace no válido')}
+// Al abrir la app, siempre en la pestaña Mes; y también al volver a ella tras un rato (en el iPhone queda abierta en segundo plano)
+if(!/^#sync=/.test(location.hash)&&location.hash!=='#mes')history.replaceState(null,'',location.pathname+location.search+'#mes');
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}if(hidAt&&Date.now()-hidAt>5*60e3&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){const ms=months();cur=ms.length?ms[ms.length-1]:TM;fil='';if(location.hash!=='#mes')location.hash='#mes';else{scrollTo(0,0);draw()}}});
 draw();Sync.show();Sync.run();
 }
 </script></body></html>
