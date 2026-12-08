@@ -16,12 +16,13 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:0 auto;padding:0 14px 90px}
+main{max-width:640px;margin:0 auto;padding:18px 14px 90px}
 h1{font:700 36px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:8px 0 4px}
 h2{font:700 30px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px;text-wrap:balance}
 h3{font:600 21px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 6px}
 p{margin:0 0 8px}.sub,.meta{color:var(--mut)}.meta{font-size:14px}
-.side{max-width:640px;margin:0 auto;padding:16px 14px 0}
+.side{max-width:640px;margin:0 auto;padding:0 14px}.side .brand,.side #sync{display:none}
+.quote{font:700 30px/1.15 Barlow,sans-serif;margin:4px 0 6px;text-wrap:balance}.qa{color:var(--mut);margin:0 0 6px;font-size:16px}.synch{margin:0 0 18px}
 .brand{display:flex;align-items:center;gap:10px}.logo{display:none}.ic{display:none;font-style:normal;width:20px;text-align:center;color:var(--mut)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 .tabs a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--mut);border-radius:12px;padding:7px 2px;font-weight:500;font-size:12px;line-height:1.1;text-align:center;-webkit-tap-highlight-color:transparent}
@@ -32,7 +33,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 @media(min-width:800px){
  .side{position:fixed;top:0;bottom:0;left:0;width:250px;max-width:none;margin:0;padding:22px 12px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;z-index:2}
- .brand{font-size:24px;margin:0 8px 26px}.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--gas);color:#fff;font:700 18px Barlow,sans-serif}
+ .side .brand{display:flex}.side #sync{display:block}.synch{display:none}.quote{font-size:34px}.qa{margin-bottom:22px} .brand{font-size:24px;margin:0 8px 26px}.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--gas);color:#fff;font:700 18px Barlow,sans-serif}
  .tabs{position:static;flex-direction:column;gap:4px;overflow:visible;margin:0;padding:0;background:none;border:0}
  .tabs a{flex:none;flex-direction:row;align-items:center;gap:12px;border:0;border-radius:10px;padding:12px 14px;font-size:17px;line-height:1.45;text-align:left;color:var(--mut)}
  .tabs .ic{display:inline-block;width:20px;font-size:inherit;color:var(--mut)}
@@ -234,7 +235,7 @@ function avg12(k){const ks=months().filter(x=>x<k).slice(-12);if(!ks.length)retu
 let cur=(()=>{const ms=months();return ms.length?ms[ms.length-1]:TM})(),fil='';
 function mesV(){
  const m=month(cur),ms=months();
- let h=`<div class="day"><button class="nav" data-m="-1" aria-label="Mes anterior">‹</button><div><h2>${cap(mName(cur))}</h2><div class="meta">${m?(m.src==='monefy'?m.n+' movimientos de Monefy':'Datos de tu Excel'):'Sin datos todavía'}</div></div><button class="nav" data-m="1" aria-label="Mes siguiente">›</button></div>`;
+ let h=`<h1 class="quote">«La paciencia es el secreto de la riqueza».</h1><p class="qa">— Warren Buffett 💰</p><p class="meta synch" aria-live="polite"></p><div class="day"><button class="nav" data-m="-1" aria-label="Mes anterior">‹</button><div><h2>${cap(mName(cur))}</h2><div class="meta">${m?(m.src==='monefy'?m.n+' movimientos de Monefy':'Datos de tu Excel'):'Sin datos todavía'}</div></div><button class="nav" data-m="1" aria-label="Mes siguiente">›</button></div>`;
  if(!m){app.innerHTML=h+(!Object.keys(H.HB).length?`<section class="card warn"><h3>¿Cargas tu historia?</h3><p>Si tienes el archivo <b>finanzas-historia.json</b> (tus Excel desde 2024), cárgalo en <a href="#ajustes">Ajustes</a> y verás aquí meses anteriores, medias y patrimonio.</p></section>`:'')+`<section class="card"><h3>Este mes está vacío</h3><p>Cuando Monefy te genere el Excel del mes, súbelo en <a href="#importar">Importar Monefy</a> y aquí verás ingresos, gastos y cuánto toca invertir.</p></section>`;return}
  const G=sum(m.g),I=sum(m.i),D=I-G,A=apartado(cur,m),av=avg12(cur),mx=Math.max(1,...m.g,...(av?av.g:[]));
  h+=`<div class="kpi"><section class="card"><div class="meta">Disponible al final del mes</div><b class="${D<0?'r':'c'}">${eur(D)}</b><div class="meta">ingresos menos gastos</div></section><section class="card"><div class="meta">Ingresos</div><b>${eur(I)}</b></section><section class="card"><div class="meta">Gastos</div><b class="g">${eur(G)}</b></section></div>`;
@@ -430,7 +431,7 @@ const Sync={busy:false,again:false,t:null,st:'',last:null,err:'',
   catch(e){this.cfg.url=prev;this.keep();toast('No se pudo conectar: '+(e.message==='Failed to fetch'?'sin acceso a Google desde aquí':e.message))}},
  off(){this.cfg={};this.keep();this.st='';this.show();draw();toast('Este dispositivo ya no sincroniza')},
  code(){return $('#gas').textContent.replace('__TOKEN__',this.token())},
- show(){const e=$('#sync');e.textContent=!this.on?'':this.st==='busy'?'☁︎ Sincronizando…':this.st==='err'?'☁︎ Pendiente de sincronizar':this.last?'☁︎ Sincronizado '+this.last.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'☁︎ Google Drive'},
+ show(){const t=!this.on?'':this.st==='busy'?'☁︎ Sincronizando…':this.st==='err'?'☁︎ Pendiente de sincronizar':this.last?'☁︎ Sincronizado '+this.last.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'☁︎ Google Drive';document.querySelectorAll('#sync,.synch').forEach(e=>e.textContent=t)},
  later(){clearTimeout(this.t);this.t=setTimeout(()=>this.run(),1500)},
  async run(){if(!this.on)return;if(this.busy){this.again=true;return}this.busy=true;this.st='busy';this.show();
   try{const R=await this.load();if(R){const before=JSON.stringify(S);S=merge(S,R);setH();if(JSON.stringify(S)!==before){try{localStorage.setItem('finanzas',JSON.stringify(S))}catch(_){}if(!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))draw()}}
@@ -440,7 +441,7 @@ const Sync={busy:false,again:false,t:null,st:'',last:null,err:'',
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.run()});
 // ---------- Rutas y eventos
 const V={mes:mesV,importar:impV,anual:anualV,inversiones:invV,patrimonio:patV,ajustes:ajV};
-function draw(){NM={};const h=(location.hash||'#mes').slice(1),v=V[h]?h:'mes';document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));app.classList.toggle('wide',v==='anual');V[v]()}
+function draw(){NM={};const h=(location.hash||'#mes').slice(1),v=V[h]?h:'mes';document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));app.classList.toggle('wide',v==='anual');V[v]();if(v==='mes')Sync.show()}
 function setMap(key,val){if(val)S.cfg.map[key]=val;else delete S.cfg.map[key];S.cfg.u=stampAll();save()}
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset;
  if(k.m){cur=addM(cur,+k.m);fil='';draw()}
